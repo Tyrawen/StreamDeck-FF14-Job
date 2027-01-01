@@ -14,7 +14,8 @@ public sealed record PlayerStatePayload(
     string JobAbbreviation,
     string JobName,
     string Role,
-    string CharacterName);
+    string CharacterName,
+    bool IsMounted = false);
 
 public sealed class StreamDeckServer : IDisposable
 {
@@ -23,6 +24,7 @@ public sealed class StreamDeckServer : IDisposable
     private readonly Action<uint, string> onSwitchJob;
     private readonly Action<string> onOpenWindow;
     private readonly Action<string> onSendCommand;
+    private readonly Action<string, uint> onUseMount;
 
     private readonly ConcurrentDictionary<Guid, WebSocket> clients = new();
     private readonly JsonSerializerOptions jsonOptions = new()
@@ -43,13 +45,15 @@ public sealed class StreamDeckServer : IDisposable
         Func<PlayerStatePayload> getState,
         Action<uint, string> onSwitchJob,
         Action<string> onOpenWindow,
-        Action<string> onSendCommand)
+        Action<string> onSendCommand,
+        Action<string, uint> onUseMount)
     {
         this.log = log;
         this.getState = getState;
         this.onSwitchJob = onSwitchJob;
         this.onOpenWindow = onOpenWindow;
         this.onSendCommand = onSendCommand;
+        this.onUseMount = onUseMount;
     }
 
     public void Start(int port)
@@ -236,6 +240,13 @@ public sealed class StreamDeckServer : IDisposable
                     var cmd = root.TryGetProperty("command", out var c) ? c.GetString() ?? "" : "";
                     if (!string.IsNullOrWhiteSpace(cmd))
                         onSendCommand(cmd);
+                    break;
+                }
+                case "useMount":
+                {
+                    var mode = root.TryGetProperty("mode", out var m) ? m.GetString() ?? "roulette" : "roulette";
+                    var mountId = root.TryGetProperty("mountId", out var mId) && mId.TryGetUInt32(out var parsedId) ? parsedId : 0;
+                    onUseMount(mode, mountId);
                     break;
                 }
             }

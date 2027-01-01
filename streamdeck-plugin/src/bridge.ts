@@ -8,6 +8,7 @@ export interface GameState {
   jobName: string;
   role: string;
   characterName: string;
+  isMounted?: boolean;
 }
 
 type StateListener = (state: GameState, connected: boolean) => void;
@@ -50,6 +51,10 @@ export class DalamudBridge {
 
   public sendCommand(command: string): void {
     this.send({ type: "sendCommand", command });
+  }
+
+  public useMount(mode = "roulette", mountId = 0): void {
+    this.send({ type: "useMount", mode, mountId });
   }
 
   private send(payload: Record<string, unknown>): void {

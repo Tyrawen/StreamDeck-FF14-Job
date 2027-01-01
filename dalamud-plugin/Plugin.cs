@@ -1,7 +1,9 @@
+using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Game.Command;
 using Dalamud.Interface.Windowing;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
+using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.UI.Misc;
 using StaticCompanion.Services;
 using StaticCompanion.StreamDeck;
@@ -18,6 +20,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly ICommandManager commandManager;
     private readonly IClientState clientState;
     private readonly IObjectTable objectTable;
+    private readonly ICondition condition;
     private readonly IFramework framework;
     private readonly IPluginLog log;
 
@@ -28,6 +31,7 @@ public sealed class Plugin : IDalamudPlugin
 
     private uint lastJobId;
     private bool lastLoggedIn;
+    private bool lastMounted;
     private bool stateInitialized;
     private volatile PlayerStatePayload latestState = new("state", false, 0, string.Empty, string.Empty, "Unknown", string.Empty);
 
@@ -36,6 +40,7 @@ public sealed class Plugin : IDalamudPlugin
         ICommandManager commandManager,
         IClientState clientState,
         IObjectTable objectTable,
+        ICondition condition,
         IFramework framework,
         IPluginLog log)
     {
@@ -43,6 +48,7 @@ public sealed class Plugin : IDalamudPlugin
         this.commandManager = commandManager;
         this.clientState = clientState;
         this.objectTable = objectTable;
+        this.condition = condition;
         this.framework = framework;
         this.log = log;
 
@@ -53,7 +59,8 @@ public sealed class Plugin : IDalamudPlugin
             () => latestState,
             SwitchJobById,
             OpenWindowById,
-            ExecuteGameCommand);
+            ExecuteGameCommand,
+            UseMount);
 
         configWindow = new ConfigWindow(config, SaveConfig, streamDeckServer);
         windowSystem.AddWindow(configWindow);
@@ -77,12 +84,14 @@ public sealed class Plugin : IDalamudPlugin
     {
         var loggedIn = clientState.IsLoggedIn;
         var currentJobId = loggedIn ? objectTable.LocalPlayer?.ClassJob.RowId ?? 0 : 0;
+        var isMounted = loggedIn && (condition[ConditionFlag.Mounted] || condition[ConditionFlag.RidingPillion]);
 
-        if (!stateInitialized || loggedIn != lastLoggedIn || currentJobId != lastJobId)
+        if (!stateInitialized || loggedIn != lastLoggedIn || currentJobId != lastJobId || isMounted != lastMounted)
         {
             stateInitialized = true;
             lastLoggedIn = loggedIn;
             lastJobId = currentJobId;
+            lastMounted = isMounted;
             latestState = BuildPlayerState();
             streamDeckServer.BroadcastState(latestState);
         }
@@ -95,6 +104,7 @@ public sealed class Plugin : IDalamudPlugin
         var jobId = player?.ClassJob.RowId ?? 0;
         var meta = JobCatalog.Jobs.FirstOrDefault(j => j.Id == jobId);
         var role = JobCatalog.GetRoleFromClassJobId(jobId);
+        var isMounted = loggedIn && (condition[ConditionFlag.Mounted] || condition[ConditionFlag.RidingPillion]);
 
         return new PlayerStatePayload(
             Type: "state",
@@ -103,7 +113,8 @@ public sealed class Plugin : IDalamudPlugin
             JobAbbreviation: meta?.Abbreviation ?? string.Empty,
             JobName: meta?.Name ?? string.Empty,
             Role: role.ToString(),
-            CharacterName: player?.Name.TextValue ?? string.Empty);
+            CharacterName: player?.Name.TextValue ?? string.Empty,
+            IsMounted: isMounted);
     }
 
     private unsafe void SwitchJobById(uint jobId, string jobAbbreviation)
@@ -152,6 +163,35 @@ public sealed class Plugin : IDalamudPlugin
 
             commandManager.ProcessCommand(normalized);
             log.Information($"[StreamDeck] Executed command: {normalized}");
+        });
+    }
+
+    private unsafe void UseMount(string mode, uint mountId)
+    {
+        framework.RunOnFrameworkThread(() =>
+        {
+            if (!clientState.IsLoggedIn) return;
+
+            var actionManager = ActionManager.Instance();
+            if (actionManager == null) return;
+
+            if (mountId > 0)
+            {
+                actionManager->UseAction(ActionType.Mount, mountId);
+                log.Information($"[StreamDeck] Used mountId={mountId}");
+                return;
+            }
+
+            // GeneralAction: 9 = Mount Roulette, 24 = Favorite Mount Roulette, 23 = Dismount
+            uint generalActionId = mode switch
+            {
+                "favorites" => 24,
+                "dismount" => 23,
+                _ => 9,
+            };
+
+            actionManager->UseAction(ActionType.GeneralAction, generalActionId);
+            log.Information($"[StreamDeck] Used mount action mode={mode} (GeneralAction={generalActionId})");
         });
     }
 

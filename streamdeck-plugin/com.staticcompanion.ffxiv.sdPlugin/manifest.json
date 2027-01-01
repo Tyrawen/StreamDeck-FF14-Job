@@ -72,6 +72,20 @@
           "TitleAlignment": "bottom"
         }
       ]
+    },
+    {
+      "UUID": "com.staticcompanion.ffxiv.mount",
+      "Name": "Monture FF14",
+      "Tooltip": "Invoque une monture (roulette, favorites ou ID spécifique) ou en descend, avec surbrillance quand vous êtes monté.",
+      "Icon": "imgs/action-mount",
+      "PropertyInspectorPath": "ui/mount.html",
+      "Controllers": ["Keypad"],
+      "States": [
+        {
+          "Image": "imgs/action-mount",
+          "TitleAlignment": "bottom"
+        }
+      ]
     }
   ]
 }

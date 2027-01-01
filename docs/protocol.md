@@ -21,7 +21,8 @@ Envoyé à la connexion du client Stream Deck, puis à chaque changement de job 
   "jobAbbreviation": "PLD",
   "jobName": "Paladin",
   "role": "Tank",
-  "characterName": "Alex Example"
+  "characterName": "Alex Example",
+  "isMounted": false
 }
 ```
 
@@ -94,3 +95,13 @@ Exécute une commande slash personnalisée dans le jeu.
 ```json
 { "type": "sendCommand", "command": "/dutyfinder" }
 ```
+
+### `useMount`
+Invoque une monture (ou en descend si déjà monté) via `ActionManager`.
+
+```json
+{ "type": "useMount", "mode": "roulette", "mountId": 0 }
+```
+
+- `mode` : `"roulette"` (défaut), `"favorites"`, ou `"dismount"`
+- `mountId` : optionnel (`> 0` pour invoquer une monture précise par son ID)
