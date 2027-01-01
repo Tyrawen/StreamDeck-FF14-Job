@@ -64,6 +64,7 @@ jobs:
 
           Compress-Archive -Path "streamdeck-plugin\com.staticcompanion.ffxiv.sdPlugin" -DestinationPath "dist\com.staticcompanion.ffxiv.streamDeckPlugin.zip" -Force
           Move-Item -Path "dist\com.staticcompanion.ffxiv.streamDeckPlugin.zip" -Destination "dist\com.staticcompanion.ffxiv.streamDeckPlugin" -Force
+          Copy-Item "streamdeck-plugin\com.staticcompanion.ffxiv.sdPlugin\FFXIV Jobs.streamDeckProfile" "dist\FFXIV-Jobs.streamDeckProfile" -Force
 
       - name: Upload Build Artifact
         uses: actions/upload-artifact@v4
@@ -72,6 +73,7 @@ jobs:
           path: |
             dist/StaticCompanion.zip
             dist/com.staticcompanion.ffxiv.streamDeckPlugin
+            dist/FFXIV-Jobs.streamDeckProfile
 
       - name: Publish GitHub Release
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
@@ -82,5 +84,6 @@ jobs:
           files: |
             dist/StaticCompanion.zip
             dist/com.staticcompanion.ffxiv.streamDeckPlugin
+            dist/FFXIV-Jobs.streamDeckProfile
           draft: false
           prerelease: false

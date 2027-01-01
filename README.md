@@ -23,6 +23,7 @@ Outils Stream Deck pour Final Fantasy XIV : un plugin Dalamud dédié qui expose
 ### 2. Plugin Stream Deck (1 clic)
 1. Télécharge `com.staticcompanion.ffxiv.streamDeckPlugin` depuis la [dernière Release GitHub](https://github.com/Tyrawen/StreamDeck-FF14-Job/releases/latest).
 2. **Double-clique** sur le fichier `.streamDeckPlugin` : l'application Elgato Stream Deck installe automatiquement le plugin et propose d'importer le profil **FFXIV Jobs** (avec les 7 dossiers de rôles déjà prêts).
+3. *(Optionnel — si le profil ne se crée pas automatiquement sur un autre modèle de Stream Deck)* : télécharge `FFXIV-Jobs.streamDeckProfile` depuis la même Release et importe-le via **Stream Deck → Paramètres → Profils → Importer…** (logiciel Stream Deck `6.5+` requis).
 
 ## Build local
 
