@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <title>Configuration Fenêtre / Commande FF14</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #2d2d2d;
+      color: #d8d8d8;
+      font-size: 12px;
+      margin: 0;
+      padding: 10px 14px;
+    }
+    label {
+      display: block;
+      margin-top: 10px;
+      margin-bottom: 4px;
+      color: #b0b0b0;
+      font-weight: 600;
+    }
+    select, input[type="text"] {
+      width: 100%;
+      box-sizing: border-box;
+      background: #3b3b3b;
+      color: #f0f0f0;
+      border: 1px solid #4d4d4d;
+      border-radius: 4px;
+      padding: 6px 8px;
+      font-size: 12px;
+    }
+    .hint {
+      margin-top: 12px;
+      color: #8f96a3;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <label for="windowId">Fenêtre FF14</label>
+  <select id="windowId">
+    <option value="dutyfinder">Outil de mission / Roulettes</option>
+    <option value="partyfinder">Recherche d'équipe (PF)</option>
+    <option value="character">Personnage</option>
+    <option value="inventory">Inventaire</option>
+    <option value="armoury">Arsenal</option>
+    <option value="map">Carte</option>
+    <option value="teleport">Téléportation</option>
+    <option value="journal">Journal de quêtes</option>
+    <option value="craftinglog">Carnet d'artisanat</option>
+    <option value="gatheringlog">Carnet de récolte</option>
+    <option value="timers">Échéances (Timers)</option>
+    <option value="macros">Macros</option>
+    <option value="friends">Liste d'amis</option>
+    <option value="fc">Compagnie libre</option>
+    <option value="retainers">Servants</option>
+  </select>
+
+  <label for="customCommand">Commande personnalisée (optionnel)</label>
+  <input id="customCommand" type="text" placeholder="ex: /dutyfinder" />
+
+  <label for="customLabel">Texte affiché (optionnel)</label>
+  <input id="customLabel" type="text" maxlength="6" placeholder="ex: ROUL." />
+
+  <p class="hint">
+    Si une commande personnalisée est renseignée, elle remplace la fenêtre sélectionnée ci-dessus.
+  </p>
+
+  <script>
+    let websocket = null;
+    let uuid = null;
+    let settings = { windowId: "dutyfinder", customCommand: "", customLabel: "" };
+
+    const winEl = document.getElementById("windowId");
+    const cmdEl = document.getElementById("customCommand");
+    const labelEl = document.getElementById("customLabel");
+
+    function applySettingsToUi() {
+      winEl.value = settings.windowId || "dutyfinder";
+      cmdEl.value = settings.customCommand || "";
+      labelEl.value = settings.customLabel || "";
+    }
+
+    function saveSettings() {
+      settings = {
+        windowId: winEl.value,
+        customCommand: cmdEl.value.trim(),
+        customLabel: labelEl.value.trim(),
+      };
+      if (websocket && websocket.readyState === WebSocket.OPEN) {
+        websocket.send(JSON.stringify({
+          event: "setSettings",
+          context: uuid,
+          payload: settings,
+        }));
+      }
+    }
+
+    winEl.addEventListener("change", saveSettings);
+    cmdEl.addEventListener("input", saveSettings);
+    labelEl.addEventListener("input", saveSettings);
+
+    function connectElgatoStreamDeckSocket(inPort, inUUID, inRegisterEvent, inInfo, inActionInfo) {
+      uuid = inUUID;
+      try {
+        const actionInfo = JSON.parse(inActionInfo);
+        settings = Object.assign(settings, actionInfo.payload?.settings || {});
+      } catch {}
+      applySettingsToUi();
+
+      websocket = new WebSocket(`ws://127.0.0.1:${inPort}`);
+      websocket.onopen = () => {
+        websocket.send(JSON.stringify({ event: inRegisterEvent, uuid: inUUID }));
+      };
+      websocket.onmessage = (evt) => {
+        const data = JSON.parse(evt.data);
+        if (data.event === "didReceiveSettings") {
+          settings = Object.assign(settings, data.payload?.settings || {});
+          applySettingsToUi();
+        }
+      };
+    }
+  </script>
+</body>
+</html>

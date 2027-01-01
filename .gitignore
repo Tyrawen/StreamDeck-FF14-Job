@@ -1,0 +1,23 @@
+# .NET / Dalamud
+dalamud-plugin/bin/
+dalamud-plugin/obj/
+dalamud-plugin/packages.lock.json
+*.user
+*.suo
+
+# Build / CI artifacts
+dist/
+dalamud-sdk/
+dalamud-latest.zip
+
+# Node / Stream Deck
+streamdeck-plugin/node_modules/
+streamdeck-plugin/logs/
+streamdeck-plugin/com.staticcompanion.ffxiv.sdPlugin/bin/
+streamdeck-plugin/com.staticcompanion.ffxiv.sdPlugin/logs/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vs/
+.vscode/

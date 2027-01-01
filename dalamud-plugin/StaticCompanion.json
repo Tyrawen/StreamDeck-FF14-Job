@@ -1,0 +1,16 @@
+{
+  "Author": "Thyrawen",
+  "Name": "Static Companion",
+  "InternalName": "StaticCompanion",
+  "AssemblyVersion": "1.0.1.0",
+  "Description": "Pont local WebSocket entre FF14 (Dalamud) et Stream Deck : changement de job avec surbrillance du job actif, ouverture des fenêtres et exécution de commandes en jeu.",
+  "Punchline": "Pont local Stream Deck pour FF14 (changement de job et ouverture de fenêtres).",
+  "ApplicableVersion": "any",
+  "RepoUrl": "https://github.com/Tyrawen/StreamDeck-FF14-Job",
+  "Tags": [
+    "streamdeck",
+    "jobs",
+    "gearset",
+    "shortcuts"
+  ]
+}

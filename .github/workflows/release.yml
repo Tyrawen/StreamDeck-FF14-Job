@@ -1,0 +1,83 @@
+name: Build & Release StreamDeck FF14 Job
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ "v*" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Download Dalamud Distribution
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://goatcorp.github.io/dalamud-distrib/latest.zip" -OutFile "dalamud-latest.zip"
+          New-Item -ItemType Directory -Force -Path "./dalamud-sdk" | Out-Null
+          Expand-Archive -Force "dalamud-latest.zip" "./dalamud-sdk"
+          $dalamudDevPath = (Resolve-Path "./dalamud-sdk").Path
+          echo "DALAMUD_HOME=$dalamudDevPath" >> $env:GITHUB_ENV
+          Write-Host "Using DALAMUD_HOME=$dalamudDevPath"
+
+      - name: Build Dalamud Plugin (StaticCompanion)
+        working-directory: dalamud-plugin
+        run: dotnet build -c Release
+
+      - name: Build Stream Deck Plugin
+        working-directory: streamdeck-plugin
+        run: |
+          npm ci
+          npm run build
+
+      - name: Package Release Archives
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+
+          $dalamudStage = "dist\stage-dalamud"
+          New-Item -ItemType Directory -Force -Path $dalamudStage | Out-Null
+          $builtFiles = Get-ChildItem -Path "dalamud-plugin\bin" -Filter "StaticCompanion.*" -Recurse -File
+          if (-not $builtFiles) {
+            throw "No StaticCompanion.* build artifacts found under dalamud-plugin\bin"
+          }
+          $builtFiles | Copy-Item -Destination $dalamudStage -Force
+          Copy-Item "dalamud-plugin\StaticCompanion.json" $dalamudStage -Force
+          Compress-Archive -Path "$dalamudStage\*" -DestinationPath "dist\StaticCompanion.zip" -Force
+
+          Compress-Archive -Path "streamdeck-plugin\com.staticcompanion.ffxiv.sdPlugin" -DestinationPath "dist\StaticCompanion-StreamDeck.zip" -Force
+
+      - name: Upload Build Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: streamdeck-ff14-job
+          path: dist/*.zip
+
+      - name: Publish GitHub Release
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'latest' }}
+          name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'Latest Build' }}
+          files: |
+            dist/StaticCompanion.zip
+            dist/StaticCompanion-StreamDeck.zip
+          draft: false
+          prerelease: false

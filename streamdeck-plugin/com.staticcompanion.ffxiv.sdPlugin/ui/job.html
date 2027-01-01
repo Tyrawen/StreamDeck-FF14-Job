@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <title>Configuration Job FF14</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #2d2d2d;
+      color: #d8d8d8;
+      font-size: 12px;
+      margin: 0;
+      padding: 10px 14px;
+    }
+    label {
+      display: block;
+      margin-top: 10px;
+      margin-bottom: 4px;
+      color: #b0b0b0;
+      font-weight: 600;
+    }
+    select, input[type="text"], input[type="color"] {
+      width: 100%;
+      box-sizing: border-box;
+      background: #3b3b3b;
+      color: #f0f0f0;
+      border: 1px solid #4d4d4d;
+      border-radius: 4px;
+      padding: 6px 8px;
+      font-size: 12px;
+    }
+    input[type="color"] {
+      height: 30px;
+      padding: 2px;
+    }
+    .hint {
+      margin-top: 12px;
+      color: #8f96a3;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <label for="jobId">Job FF14</label>
+  <select id="jobId">
+    <optgroup label="Tanks">
+      <option value="19">PLD — Paladin</option>
+      <option value="21">WAR — Guerrier</option>
+      <option value="32">DRK — Chevalier noir</option>
+      <option value="37">GNB — Pistosabreur</option>
+    </optgroup>
+    <optgroup label="Healers">
+      <option value="24">WHM — Mage blanc</option>
+      <option value="28">SCH — Érudit</option>
+      <option value="33">AST — Astromancien</option>
+      <option value="40">SGE — Sage</option>
+    </optgroup>
+    <optgroup label="DPS Mêlée">
+      <option value="20">MNK — Moine</option>
+      <option value="22">DRG — Chevalier dragon</option>
+      <option value="30">NIN — Ninja</option>
+      <option value="34">SAM — Samouraï</option>
+      <option value="39">RPR — Faucheur</option>
+      <option value="41">VPR — Rôdeur vipère</option>
+    </optgroup>
+    <optgroup label="DPS Distance">
+      <option value="23">BRD — Barde</option>
+      <option value="31">MCH — Machiniste</option>
+      <option value="38">DNC — Danseur</option>
+    </optgroup>
+    <optgroup label="DPS Magique">
+      <option value="25">BLM — Mage noir</option>
+      <option value="27">SMN — Invocateur</option>
+      <option value="35">RDM — Mage rouge</option>
+      <option value="42">PCT — Pictomancien</option>
+      <option value="36">BLU — Mage bleu</option>
+    </optgroup>
+    <optgroup label="Artisans">
+      <option value="8">CRP — Menuisier</option>
+      <option value="9">BSM — Forgeron</option>
+      <option value="10">ARM — Armurier</option>
+      <option value="11">GSM — Orfèvre</option>
+      <option value="12">LTW — Tanneur</option>
+      <option value="13">WVR — Couturier</option>
+      <option value="14">ALC — Alchimiste</option>
+      <option value="15">CUL — Cuisinier</option>
+    </optgroup>
+    <optgroup label="Récolteurs">
+      <option value="16">MIN — Mineur</option>
+      <option value="17">BTN — Botaniste</option>
+      <option value="18">FSH — Pêcheur</option>
+    </optgroup>
+  </select>
+
+  <label for="customLabel">Texte personnalisé (optionnel)</label>
+  <input id="customLabel" type="text" maxlength="5" placeholder="ex: PLD" />
+
+  <label for="highlightColor">Couleur de surbrillance (job actif)</label>
+  <input id="highlightColor" type="color" value="#f5c542" />
+
+  <p class="hint">
+    Change directement vers le premier <em>gear set</em> trouvé pour ce job sans assigner de touche clavier.
+  </p>
+
+  <script>
+    let websocket = null;
+    let uuid = null;
+    let settings = { jobId: "19", customLabel: "", highlightColor: "#f5c542" };
+
+    const jobEl = document.getElementById("jobId");
+    const labelEl = document.getElementById("customLabel");
+    const colorEl = document.getElementById("highlightColor");
+
+    function applySettingsToUi() {
+      jobEl.value = String(settings.jobId || "19");
+      labelEl.value = settings.customLabel || "";
+      colorEl.value = settings.highlightColor || "#f5c542";
+    }
+
+    function saveSettings() {
+      settings = {
+        jobId: Number(jobEl.value),
+        customLabel: labelEl.value.trim(),
+        highlightColor: colorEl.value || "#f5c542",
+      };
+      if (websocket && websocket.readyState === WebSocket.OPEN) {
+        websocket.send(JSON.stringify({
+          event: "setSettings",
+          context: uuid,
+          payload: settings,
+        }));
+      }
+    }
+
+    jobEl.addEventListener("change", saveSettings);
+    labelEl.addEventListener("input", saveSettings);
+    colorEl.addEventListener("input", saveSettings);
+
+    function connectElgatoStreamDeckSocket(inPort, inUUID, inRegisterEvent, inInfo, inActionInfo) {
+      uuid = inUUID;
+      try {
+        const actionInfo = JSON.parse(inActionInfo);
+        settings = Object.assign(settings, actionInfo.payload?.settings || {});
+      } catch {}
+      applySettingsToUi();
+
+      websocket = new WebSocket(`ws://127.0.0.1:${inPort}`);
+      websocket.onopen = () => {
+        websocket.send(JSON.stringify({ event: inRegisterEvent, uuid: inUUID }));
+      };
+      websocket.onmessage = (evt) => {
+        const data = JSON.parse(evt.data);
+        if (data.event === "didReceiveSettings") {
+          settings = Object.assign(settings, data.payload?.settings || {});
+          applySettingsToUi();
+        }
+      };
+    }
+  </script>
+</body>
+</html>
