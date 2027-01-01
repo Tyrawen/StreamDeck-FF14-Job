@@ -2,8 +2,6 @@
 
 Outils Stream Deck pour Final Fantasy XIV : un plugin Dalamud dédié qui expose un serveur WebSocket local (`ws://127.0.0.1:42069/`) et le plugin Elgato Stream Deck associé.
 
-> Ce dépôt est volontairement séparé de `ffxiv-static-overlay` (`StaticVoiceOverlay`) afin d'avoir deux plugins Dalamud distincts.
-
 ## Contenu
 
 - `dalamud-plugin/` : Plugin Dalamud **Static Companion** (`/staticcompanion`), dédié uniquement au pont WebSocket Stream Deck (changement de job via gearset, état du job actif, ouverture de fenêtres, commandes en jeu).
