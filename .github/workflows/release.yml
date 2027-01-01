@@ -62,13 +62,16 @@ jobs:
           Copy-Item "dalamud-plugin\StaticCompanion.json" $dalamudStage -Force
           Compress-Archive -Path "$dalamudStage\*" -DestinationPath "dist\StaticCompanion.zip" -Force
 
-          Compress-Archive -Path "streamdeck-plugin\com.staticcompanion.ffxiv.sdPlugin" -DestinationPath "dist\StaticCompanion-StreamDeck.zip" -Force
+          Compress-Archive -Path "streamdeck-plugin\com.staticcompanion.ffxiv.sdPlugin" -DestinationPath "dist\com.staticcompanion.ffxiv.streamDeckPlugin.zip" -Force
+          Move-Item -Path "dist\com.staticcompanion.ffxiv.streamDeckPlugin.zip" -Destination "dist\com.staticcompanion.ffxiv.streamDeckPlugin" -Force
 
-      - name: Upload Build Artifacts
+      - name: Upload Build Artifact
         uses: actions/upload-artifact@v4
         with:
           name: streamdeck-ff14-job
-          path: dist/*.zip
+          path: |
+            dist/StaticCompanion.zip
+            dist/com.staticcompanion.ffxiv.streamDeckPlugin
 
       - name: Publish GitHub Release
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
@@ -78,6 +81,6 @@ jobs:
           name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'Latest Build' }}
           files: |
             dist/StaticCompanion.zip
-            dist/StaticCompanion-StreamDeck.zip
+            dist/com.staticcompanion.ffxiv.streamDeckPlugin
           draft: false
           prerelease: false
