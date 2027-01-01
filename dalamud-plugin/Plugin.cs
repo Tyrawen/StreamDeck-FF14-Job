@@ -28,6 +28,7 @@ public sealed class Plugin : IDalamudPlugin
 
     private uint lastJobId;
     private bool lastLoggedIn;
+    private bool stateInitialized;
     private volatile PlayerStatePayload latestState = new("state", false, 0, string.Empty, string.Empty, "Unknown", string.Empty);
 
     public Plugin(
@@ -47,7 +48,6 @@ public sealed class Plugin : IDalamudPlugin
 
         config = pluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
 
-        latestState = BuildPlayerState();
         streamDeckServer = new StreamDeckServer(
             log,
             () => latestState,
@@ -78,8 +78,9 @@ public sealed class Plugin : IDalamudPlugin
         var loggedIn = clientState.IsLoggedIn;
         var currentJobId = loggedIn ? objectTable.LocalPlayer?.ClassJob.RowId ?? 0 : 0;
 
-        if (loggedIn != lastLoggedIn || currentJobId != lastJobId)
+        if (!stateInitialized || loggedIn != lastLoggedIn || currentJobId != lastJobId)
         {
+            stateInitialized = true;
             lastLoggedIn = loggedIn;
             lastJobId = currentJobId;
             latestState = BuildPlayerState();
