@@ -5,7 +5,7 @@
     "Punchline": "Pont local Stream Deck pour FF14 (changement de job et ouverture de fenêtres).",
     "Description": "Pont local WebSocket entre FF14 (Dalamud) et Stream Deck : changement de job avec surbrillance du job actif, ouverture des fenêtres et exécution de commandes en jeu.",
     "InternalName": "StaticCompanion",
-    "AssemblyVersion": "1.0.1.0",
+    "AssemblyVersion": "1.0.2.0",
     "ApplicableVersion": "any",
     "DalamudApiLevel": 15,
     "RepoUrl": "https://github.com/Tyrawen/StreamDeck-FF14-Job",

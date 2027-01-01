@@ -7,7 +7,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <Version>1.0.1</Version>
+    <Version>1.0.2</Version>
     <Authors>Thyrawen</Authors>
     <Description>Local Stream Deck WebSocket bridge for FFXIV (job switcher, active job highlight, window opener).</Description>
     <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
